@@ -3,6 +3,7 @@
 --   * the sites now report every checkout they open (payload "checkouts") → event checkout_started
 --   * the abandoned_checkout journey can run (OFF until the owner switches it on); it stops as soon as the person pays
 --   * templates in es, de, fr, pt, ru for every journey, and the two checkout templates in all 8 languages
+--   * Novara partners agent: AI review of each application (shown with the approval); business leads → deal + quote approval
 -- =====================================================================
 
 update crm.journeys set supported = true, kind = 'marketing', trigger_type = 'checkout_started',
@@ -105,13 +106,15 @@ end $$;
 revoke all on function crm.journeys_tick() from public, anon, authenticated;
 grant execute on function crm.journeys_tick() to service_role;
 
--- ---------- ingest: checkouts → timeline events ----------
+alter table crm.deals add column if not exists source_ref text unique;
+
+-- ---------- ingest: checkouts → timeline events; application reviews; business leads ----------
 alter function crm.ingest(jsonb) rename to ingest_v8;
 revoke all on function crm.ingest_v8(jsonb) from public, authenticated, anon;
 
 create or replace function crm.ingest(p jsonb) returns jsonb
 language plpgsql security definer set search_path = crm, public as $$
-declare res jsonb; pfx text; plat crm.platform; r jsonb; pid uuid; n int := 0;
+declare res jsonb; pfx text; plat crm.platform; r jsonb; pid uuid; oid uuid; did uuid; n int := 0; nl int := 0;
 begin
   if jsonb_typeof(p) = 'string' then p := (p #>> '{}')::jsonb; end if;
   pfx := p->>'platform'; plat := pfx::crm.platform;
@@ -124,7 +127,39 @@ begin
     n := n + 1;
   end loop;
   res := crm.ingest_v8(p);
-  return res || jsonb_build_object('checkouts', n);
+
+  -- AI review of instructor / institution applications (advice for the owner, shown with the approval)
+  for r in select * from jsonb_array_elements(coalesce(p->'applications', '[]')) loop
+    if coalesce(r->>'ai_assessment', '') <> '' then
+      update crm.partner_applications set ai_assessment = r->>'ai_assessment'
+       where source_ref = pfx || ':app:' || (r->>'id') and ai_assessment is distinct from r->>'ai_assessment';
+    end if;
+  end loop;
+
+  -- companies / institutions that asked the agent for Novara for their people → deal + quote approval
+  for r in select * from jsonb_array_elements(coalesce(p->'b2b_leads', '[]')) loop
+    pid := crm.upsert_person(r->>'email', r->>'name', r->>'lang', null, pfx || '_b2b');
+    select id into oid from crm.organizations where lower(name) = lower(r->>'org') limit 1;
+    if oid is null then
+      insert into crm.organizations (name, kind, country) values (r->>'org', case when r->>'kind' = 'institution' then 'institution' else 'company' end, r->>'country') returning id into oid;
+    end if;
+    if pid is not null then insert into crm.organization_members (organization_id, person_id, is_primary) values (oid, pid, true) on conflict do nothing; end if;
+    insert into crm.deals (organization_id, contact_id, platform, title, stage, seats, source_ref)
+    values (oid, pid, plat, left(coalesce(r->>'need', 'Novara for ' || (r->>'org')), 200), 'interest', nullif(r->>'seats', '')::int, pfx || ':lead:' || (r->>'id'))
+    on conflict (source_ref) do nothing returning id into did;
+    if did is not null then
+      insert into crm.approvals (kind, ref_table, ref_id, summary, requested_by, platform, person_id)
+      values ('quote', 'deals', did::text,
+              format('%s (%s، %s) تريد Novara لـ%s شخص. الحاجة: %s. التواصل: %s %s %s. صفقة جديدة في الصفقات؛ الموافقة تعني أنك ستتابع وترسل عرض سعر.',
+                     r->>'org', case when r->>'kind' = 'institution' then 'مؤسسة' else 'شركة' end, coalesce(r->>'country', '—'),
+                     coalesce(r->>'seats', '?'), left(coalesce(r->>'need', '—'), 600), coalesce(r->>'name', ''), coalesce(r->>'email', ''), coalesce(r->>'phone', '')),
+              pfx || '_agent', plat, pid);
+      insert into crm.audit_log (actor_type, actor, action, target, details) values ('ai_agent', pfx || '_agent', 'b2b_lead', 'deals:' || did, jsonb_build_object('org', r->>'org'));
+      nl := nl + 1;
+    end if;
+    did := null; oid := null;
+  end loop;
+  return res || jsonb_build_object('checkouts', n, 'b2b_leads', nl);
 end $$;
 revoke all on function crm.ingest(jsonb) from public, authenticated, anon;
 grant execute on function crm.ingest(jsonb) to service_role;
