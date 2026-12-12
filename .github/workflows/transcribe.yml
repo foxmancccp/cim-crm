@@ -1,0 +1,38 @@
+name: CIM lecture transcripts (Novara + CIM Online)
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    branches: [transcribe-run]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: cim-transcripts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/transcribe.py
+          sparse-checkout-cone-mode: false
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Transcribe the next lectures
+        env:
+          TX_MINUTES: '330'
+          TX_WORKER: ${{ matrix.worker }}
+          TX_RESET: ${{ github.event_name == 'push' && '1' || '0' }}
+        run: python3 tools/transcribe.py
