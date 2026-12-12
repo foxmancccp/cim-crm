@@ -33,6 +33,71 @@ label{display:grid;gap:5px;font-size:13px;color:var(--mute)}
 .chip{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.1);margin:2px}
 .chip.l{background:rgba(200,245,66,.18);color:#e3fb9e}.chip.w{background:rgba(242,145,127,.2);color:#ffd2c8}.chip.a{background:rgba(244,200,106,.18);color:#ffe3a6}
 .empty{padding:26px 10px;text-align:center;color:var(--mute)}
+
+/* ===== glass + motion layer ===== */
+.aurora{position:fixed;inset:-20vmax;z-index:-1;pointer-events:none;overflow:hidden;filter:saturate(120%)}
+.aurora i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;opacity:.55;mix-blend-mode:screen;will-change:transform}
+.aurora i:nth-child(1){left:5%;top:0;background:radial-gradient(circle at 50% 50%,rgba(200,245,66,.35),transparent 62%);animation:drift1 26s ease-in-out infinite alternate}
+.aurora i:nth-child(2){right:0;top:10%;background:radial-gradient(circle at 50% 50%,rgba(134,189,242,.35),transparent 62%);animation:drift2 32s ease-in-out infinite alternate}
+.aurora i:nth-child(3){left:30%;bottom:-10%;background:radial-gradient(circle at 50% 50%,rgba(232,137,184,.28),transparent 62%);animation:drift3 38s ease-in-out infinite alternate}
+.aurora i:nth-child(4){right:20%;bottom:5%;background:radial-gradient(circle at 50% 50%,rgba(127,224,176,.25),transparent 62%);animation:drift1 44s ease-in-out infinite alternate-reverse}
+@keyframes drift1{to{transform:translate(18vmax,12vmax) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-16vmax,14vmax) scale(.9)}}
+@keyframes drift3{to{transform:translate(10vmax,-16vmax) scale(1.2)}}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;background-image:radial-gradient(rgba(255,255,255,.9) 1px,transparent 1px);background-size:3px 3px}
+.card,.col,.rail,.nav,dialog,#login .card{background:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 55%,rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.13);backdrop-filter:blur(24px) saturate(165%);-webkit-backdrop-filter:blur(24px) saturate(165%);box-shadow:0 18px 50px -18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04)}
+.card,.deal,.col{position:relative;overflow:hidden}
+.card::before,.deal::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.10) 45%,transparent 60%);transform:translateX(-120%);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.card:hover::before,.deal:hover::before{transform:translateX(120%)}
+.deal{background:linear-gradient(150deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(16px);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s}
+.deal:hover{transform:translateY(-4px);border-color:rgba(200,245,66,.45);box-shadow:0 16px 40px -14px rgba(200,245,66,.35)}
+.btn{position:relative;overflow:hidden;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .25s,filter .25s;box-shadow:0 8px 24px -10px rgba(200,245,66,.7)}
+.btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06)}
+.btn:active:not(:disabled){transform:scale(.96)}
+.btn.ghost,.btn.red{box-shadow:none;border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px)}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.round{transition:transform .25s,background .25s;backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1)}
+.round:hover{transform:translateY(-2px) rotate(-4deg);background:rgba(255,255,255,.16)}
+.logo i{box-shadow:0 0 0 0 rgba(200,245,66,.6);animation:beat 3.2s ease-in-out infinite}
+@keyframes beat{0%,100%{box-shadow:0 0 0 0 rgba(200,245,66,.0)}50%{box-shadow:0 0 22px 2px rgba(200,245,66,.55)}}
+.badge[data-n]::after{animation:pop 1.8s ease-in-out infinite}
+@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.nav{position:relative}
+.nav .pill{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:linear-gradient(135deg,rgba(200,245,66,.28),rgba(255,255,255,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px -6px rgba(200,245,66,.5);transition:transform .55s cubic-bezier(.65,0,.25,1.25),width .55s cubic-bezier(.65,0,.25,1.25);pointer-events:none;z-index:0}
+.nav button[aria-current=true]{background:none!important}
+.view.enter>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 80ms)}
+.view.enter .deals>*,.view.enter .board>*,.view.enter #plist>*,.view.enter #clist>*,.view.enter .brief .it{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(120ms + var(--j,0) * 55ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.985);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.fn i{transform-origin:left center;animation:barx 1s cubic-bezier(.2,.8,.2,1) both}
+[dir=rtl] .fn i{transform-origin:right center}
+@keyframes barx{from{transform:scaleX(0)}}
+#bars rect{transform-box:fill-box;transform-origin:bottom;animation:bary .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bary{from{transform:scaleY(0)}}
+#rv path[stroke]{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.6s cubic-bezier(.4,0,.2,1) forwards}
+#rv path[fill^=url]{animation:fadein 1.4s .4s both}
+#rv circle{animation:fadein .5s both;animation-delay:calc(.6s + var(--k,0) * 60ms)}
+#rv circle:last-of-type{animation:fadein .5s 1.4s both,glow 2.4s 2s ease-in-out infinite}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadein{from{opacity:0}}
+@keyframes glow{50%{r:8}}
+#donut circle{animation:fadein .8s both}
+.pr{transition:background .25s,transform .25s}
+.pr:hover{transform:translateX(4px)}[dir=rtl] .pr:hover{transform:translateX(-4px)}
+.chip{backdrop-filter:blur(8px)}
+.toast{backdrop-filter:blur(14px);box-shadow:0 14px 40px -12px rgba(200,245,66,.6)}
+#login .card{animation:floatin .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes floatin{from{opacity:0;transform:translateY(30px) scale(.96);filter:blur(8px)}}
+#login .card.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#login .card.ok{box-shadow:0 0 0 1px rgba(200,245,66,.7),0 0 60px -8px rgba(200,245,66,.6)}
+input,select,textarea{transition:border-color .25s,box-shadow .25s,background .25s;backdrop-filter:blur(8px)}
+input:focus,select:focus,textarea:focus{border-color:rgba(200,245,66,.6);box-shadow:0 0 0 4px rgba(200,245,66,.12);background:rgba(255,255,255,.1)}
+.kpi .round{background:linear-gradient(145deg,rgba(200,245,66,.22),rgba(255,255,255,.06))}
+.head h1{background:linear-gradient(100deg,#fff 0%,#e9f9c0 40%,#fff 60%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 7s linear infinite}
+@keyframes sheen{to{background-position:-220% 0}}
+@media (prefers-reduced-motion:reduce){.aurora i{animation:none}}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* login */
 #login{min-height:100vh;display:grid;place-items:center;padding:20px}
@@ -115,6 +180,7 @@ dialog form{display:grid;gap:12px}
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <section id="login" hidden>
   <div class="card">
@@ -302,8 +368,8 @@ $('#lg-send').addEventListener('click', async () => {
   $('#lg-send').disabled = true;
   const { error } = await sb.auth.signInWithOtp({ email: lgEmail, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
   $('#lg-send').disabled = false;
-  if (error) return $('#lg-err').textContent = /signup|not allowed|not found/i.test(error.message) ? (lang === 'ar' ? 'هذا البريد غير مسجّل كموظف.' : 'This email has no staff account.') : error.message;
-  $('#lg-code-box').hidden = false; $('#lg-code').focus();
+  if (error) return $('#lg-err').textContent = /signups? not allowed|user not found/i.test(error.message) ? (lang === 'ar' ? 'هذا البريد غير مسجّل كموظف.' : 'This email has no staff account.') : error.message;
+  $('#lg-code-box').hidden = false; $('#lg-code').focus(); $('#login .card').classList.add('ok'); setTimeout(() => $('#login .card').classList.remove('ok'), 1200);
   $('#lg-err').textContent = lang === 'ar' ? 'أرسلنا الرمز. افتح بريدك واكتبه هنا، أو اضغط الرابط في الرسالة.' : 'Code sent. Type it here, or click the link in the email.';
 });
 $('#lg-verify').addEventListener('click', async () => {
@@ -312,7 +378,8 @@ $('#lg-verify').addEventListener('click', async () => {
   $('#lg-verify').disabled = true;
   const { error } = await sb.auth.verifyOtp({ email: lgEmail, token, type: 'email' });
   $('#lg-verify').disabled = false;
-  if (error) return $('#lg-err').textContent = lang === 'ar' ? 'الرمز غير صحيح أو انتهت صلاحيته.' : 'Wrong or expired code.';
+  if (error) { const c = $('#login .card'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); return $('#lg-err').textContent = lang === 'ar' ? 'الرمز غير صحيح أو انتهت صلاحيته.' : 'Wrong or expired code.'; }
+  $('#login .card').classList.add('ok');
   boot();
 });
 $('#lg-code').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lg-verify').click() });
@@ -323,12 +390,15 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') showLogin(); });
 /* ---------- navigation ---------- */
 const views = [['overview', 'Overview'], ['pipeline', 'Pipeline'], ['people', 'People'], ['inbox', 'Inbox'], ['approvals', 'Approvals'], ['growth', 'Growth'], ['copilot', 'Copilot'], ['team', 'Team']];
 let cur = null;
-function buildNav() { $('#nav').innerHTML = views.map(([k, l]) => `<button data-v="${k}" data-t="${l}">${T(l)}</button>`).join(''); }
+function buildNav() { $('#nav').innerHTML = '<span class="pill" id="pill"></span>' + views.map(([k, l]) => `<button data-v="${k}" data-t="${l}">${T(l)}</button>`).join(''); movePill(true); }
+function movePill(instant) { const p = $('#pill'), b = $(`#nav [data-v="${cur}"]`); if (!p || !b) return; if (instant) p.style.transition = 'none'; p.style.width = b.offsetWidth + 'px'; p.style.transform = `translateX(${b.offsetLeft}px)`; if (instant) { p.offsetWidth; p.style.transition = '' } }
+addEventListener('resize', () => movePill(true));
 function show(k) {
   if (!views.some(v => v[0] === k)) k = 'overview';
   $$('.view').forEach(s => s.hidden = s.id !== 'v-' + k);
   $$('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === k));
   cur = k; if (location.hash.slice(1) !== k) history.replaceState(null, '', '#' + k);
+  movePill(); animateView(k);
   if (k === 'growth') growthV();
   if (k === 'overview') drawRev(+$('#rv-seg .on').dataset.m);
 }
@@ -336,6 +406,31 @@ $('#nav').addEventListener('click', e => { const b = e.target.closest('button[da
 $$('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
 addEventListener('hashchange', () => ME && show(location.hash.slice(1)));
 $('#refresh').addEventListener('click', () => loadAll().then(() => toast(T('Updated'))).catch(e => toast(e.message, 1)));
+
+/* ---------- motion helpers ---------- */
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animateView(k) {
+  const v = $('#v-' + k); if (!v || still) return;
+  v.classList.remove('enter'); [...v.children].forEach((c, i) => c.style.setProperty('--i', i));
+  v.querySelectorAll('.deals,.board,#plist,#clist,.brief').forEach(g => [...g.children].forEach((c, j) => c.style.setProperty('--j', Math.min(j, 12))));
+  void v.offsetWidth; v.classList.add('enter'); clearTimeout(v._t); v._t = setTimeout(() => v.classList.remove('enter'), 2200);
+  v.querySelectorAll('.kpi b').forEach(countUp);
+}
+function countUp(el) {
+  const full = el.childNodes[0]?.nodeValue; if (!full || still) return;
+  const m = full.match(/^(\D*)([\d,]+(?:\.\d+)?)(.*)$/s); if (!m) return;
+  const target = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, t0 = performance.now(), dur = 900;
+  const step = t => { const x = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - x, 3), v = target * e;
+    el.childNodes[0].nodeValue = m[1] + (dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US')) + m[3];
+    if (x < 1) requestAnimationFrame(step); else el.childNodes[0].nodeValue = full; };
+  requestAnimationFrame(step);
+}
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.btn'); if (!b || b.disabled || still) return;
+  const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height), d = document.createElement('span');
+  d.className = 'ripple'; d.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+  b.appendChild(d); setTimeout(() => d.remove(), 650);
+});
 
 /* ---------- data ---------- */
 const D = { ov: {}, brief: {}, deals: [], orgs: [], people: [], approvals: [], apps: {}, convs: [], journeys: [], staff: [], invites: [], settings: {} };
@@ -406,8 +501,10 @@ function drawRev(n) {
     [0, max / 2, max].map(v => `<text x="0" y="${Y(v) + 4}" fill="#9aa29c" font-size="12">${tick(v)}</text><line x1="${pl}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.06)"/>`).join('') +
     `<path d="${p} L${X(d.length - 1)},${H - pb} L${X(0)},${H - pb}Z" fill="url(#g)"/><path d="${p}" fill="none" stroke="#f2917f" stroke-width="2.2"/>` +
     rv.map((r, i) => (n <= 6 || i % 2 === 0) ? `<text x="${X(i)}" y="${H - 4}" text-anchor="middle" fill="#9aa29c" font-size="12">${ml(r.m)}</text>` : '').join('') +
-    d.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${i === d.length - 1 ? 5 : 3}" fill="${i === d.length - 1 ? '#c8f542' : '#f2917f'}"><title>${ml(rv[i].m)}: $${Math.round(v).toLocaleString('en-US')}</title></circle>`).join('');
+    d.map((v, i) => `<circle style="--k:${i}" cx="${X(i)}" cy="${Y(v)}" r="${i === d.length - 1 ? 5 : 3}" fill="${i === d.length - 1 ? '#c8f542' : '#f2917f'}"><title>${ml(rv[i].m)}: $${Math.round(v).toLocaleString('en-US')}</title></circle>`).join('');
+  lineLen();
 }
+function lineLen() { const l = $('#rv path[stroke]'); if (l) l.style.setProperty('--len', Math.ceil(l.getTotalLength()) + 1); }
 $('#rv-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#rv-seg button').forEach(x => x.classList.toggle('on', x === b)); drawRev(+b.dataset.m) });
 new ResizeObserver(() => drawRev(+$('#rv-seg .on').dataset.m)).observe($('#rv'));
 
