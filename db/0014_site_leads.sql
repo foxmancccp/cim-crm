@@ -44,6 +44,11 @@ language sql immutable as $$
   from (select regexp_replace(coalesce(ph, ''), '\D', '', 'g') d) x
 $$;
 
+-- a date from a platform that cannot be read must not stop the whole batch
+create or replace function crm.try_ts(v text) returns timestamptz
+language plpgsql immutable as $$
+begin return nullif(trim(coalesce(v, '')), '')::timestamptz; exception when others then return null; end $$;
+
 -- the person for a lead: by e-mail first, then by phone; created when new
 create or replace function crm.site_person(e text, n text, ph text, l text, src text) returns uuid
 language plpgsql security definer set search_path = crm, public as $$
@@ -76,7 +81,7 @@ begin
     k := r->>'kind';
     continue when k not in ('form', 'chat', 'facebook', 'booking') or coalesce(r->>'id', '') = '';
     ref := 'cim_site:' || case k when 'form' then 'form' when 'chat' then 'chat' when 'facebook' then 'fb' else 'book' end || ':' || (r->>'id');
-    at := coalesce(nullif(r->>'created_at', '')::timestamptz, now());
+    at := coalesce(crm.try_ts(r->>'created_at'), now());
     pid := crm.site_person(r->>'email', r->>'name', r->>'phone', r->>'lang', 'cim_site_' || k);
     existed := exists (select 1 from crm.site_leads where source_ref = ref);
     insert into crm.site_leads (source_ref, kind, person_id, full_name, phone, email, program, campus, lang, page, status, details, created_at, updated_at)
