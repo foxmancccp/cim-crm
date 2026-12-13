@@ -1,6 +1,6 @@
 """Runs in GitHub Actions: fills the CIM Online support agent's knowledge base (lecture passages) a few lectures per request
 until nothing is left. Auth is GitHub's OIDC token (audience cim-tx), the same as the transcripts runner; no secret stored."""
-import json, os, time, urllib.request
+import json, os, time, urllib.error, urllib.request
 
 SITE = os.environ.get('KB_SITE', 'https://www.cim.ac/online/api')
 
@@ -19,6 +19,10 @@ if __name__ == '__main__':
     for i in range(int(os.environ.get('KB_STEPS', '120'))):
         try:
             r = step()
+        except urllib.error.HTTPError as e:
+            print('step failed:', e)
+            if e.code in (401, 404): break   # endpoint not deployed yet / not authorised: stop, try again next hour
+            time.sleep(10); continue
         except Exception as e:
             print('step failed:', e); time.sleep(10); continue
         done += r.get('indexed', 0)
