@@ -1,0 +1,43 @@
+name: CIM lecture transcripts (Novara + CIM Online)
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    branches: [transcribe-run]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: cim-transcripts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/transcribe.py
+          sparse-checkout-cone-mode: false
+      - name: Install ffmpeg
+        # ffmpeg comes from Ubuntu. The runner also lists Microsoft's package server, and when that one
+        # refuses a request (403, 2026-12-21) apt-get update fails the whole job, so it is left out here.
+        run: |
+          grep -rlZ 'packages\.microsoft\.com' /etc/apt/sources.list.d | xargs -0 -r sudo rm -f
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y -qq ffmpeg
+      - name: Transcribe the next lectures
+        env:
+          TX_MINUTES: '330'
+          TX_WORKER: ${{ matrix.worker }}
+          TX_RESET: ${{ github.event_name == 'push' && '1' || '0' }}
+        run: python3 tools/transcribe.py

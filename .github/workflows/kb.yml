@@ -1,0 +1,27 @@
+name: CIM Online agent knowledge base
+
+on:
+  schedule:
+    - cron: '41 * * * *'
+  push:
+    branches: [kb-run]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: cim-kb
+  cancel-in-progress: false
+
+jobs:
+  kb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/kb_build.py
+          sparse-checkout-cone-mode: false
+      - run: python3 tools/kb_build.py
